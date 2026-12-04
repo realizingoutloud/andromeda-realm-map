@@ -128,24 +128,24 @@
       <!-- Base Map -->
       <img src="assets/base-terrain.png" class="map-layer" id="layer-base" alt="Base Terrain" />
       <!-- Overlay Layers (Toggleable) -->
-      <img src="assets/layer-coords.png" class="map-layer" id="layer-coords" alt="Chunk Coords" />
       <img src="assets/layer-grid.png" class="map-layer" id="layer-grid" alt="Chunk Grid" />
       <img src="assets/layer-grid-concentric.png" class="map-layer" id="layer-grid-concentric" alt="Concentric Grid" />
       <img src="assets/layer-rails.png" class="map-layer" id="layer-rails" alt="Rail Network" />
       <img src="assets/layer-rails-future.png" class="map-layer hidden" id="layer-rails-future" alt="Future Rail Network" />
       <img src="assets/layer-landmarks.png" class="map-layer" id="layer-landmarks" alt="Landmarks & POIs" />
+      <img src="assets/layer-coords.png" class="map-layer" id="layer-coords" alt="Chunk Coords" />
     </div>
   </div>
 
   <!-- Layer & Location Controls -->
   <aside id="controls" class="ui-panel">
     <h2>Map Layers</h2>
+    <label class="toggle-row"><input type="checkbox" data-target="layer-coords" checked /> Coords</label>
+    <label class="toggle-row"><input type="checkbox" data-target="layer-landmarks" checked /> Landmarks & Farms</label>
     <label class="toggle-row"><input type="checkbox" data-target="layer-rails-future" /> Future Rail Lines</label>
     <label class="toggle-row"><input type="checkbox" data-target="layer-rails" checked /> Rail Lines</label>
-    <label class="toggle-row"><input type="checkbox" data-target="layer-landmarks" checked /> Landmarks & Farms</label>
-    <label class="toggle-row"><input type="checkbox" data-target="layer-coords" checked /> Coords</label>
-    <label class="toggle-row"><input type="checkbox" data-target="layer-grid" checked /> Grid</label>
     <label class="toggle-row"><input type="checkbox" data-target="layer-grid-concentric" checked /> Circle Grid</label>
+    <label class="toggle-row"><input type="checkbox" data-target="layer-grid" checked /> Grid</label>
 
     <div class="nav-group">
       <h2>Jump To</h2>
