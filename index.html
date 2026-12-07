@@ -132,6 +132,7 @@
       <img src="assets/layer-grid-concentric.png" class="map-layer" id="layer-grid-concentric" alt="Concentric Grid" />
       <img src="assets/layer-rails.png" class="map-layer" id="layer-rails" alt="Rail Network" />
       <img src="assets/layer-rails-future.png" class="map-layer hidden" id="layer-rails-future" alt="Future Rail Network" />
+      <img src="assets/layer-rails-far-future.png" class="map-layer hidden" id="layer-rails-far-future" alt="Far Future Rail Network" />
       <img src="assets/layer-landmarks.png" class="map-layer" id="layer-landmarks" alt="Landmarks & POIs" />
       <img src="assets/layer-coords.png" class="map-layer" id="layer-coords" alt="Chunk Coords" />
     </div>
@@ -140,6 +141,7 @@
   <!-- Layer & Location Controls -->
   <aside id="controls" class="ui-panel">
     <h2>Map Layers</h2>
+    <label class="toggle-row"><input type="checkbox" data-target="layer-rails-far-future" /> Far Future Rail Lines</label>
     <label class="toggle-row"><input type="checkbox" data-target="layer-rails-future" /> Future Rail Lines</label>
     <label class="toggle-row"><input type="checkbox" data-target="layer-rails" checked /> Rail Lines</label>
     <label class="toggle-row"><input type="checkbox" data-target="layer-landmarks" checked /> Landmarks & Farms</label>
