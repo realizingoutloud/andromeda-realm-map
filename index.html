@@ -2,251 +2,41 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Andromeda Exploration Map</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      background: #121417;
-      color: #f0f2f5;
-      font-family: system-ui, -apple-system, sans-serif;
-      overflow: hidden;
-      height: 100vh;
-      width: 100vw;
-      user-select: none;
-    }
-
-    /* Fullscreen Interactive Viewport with Tessellating Out-of-Bounds Pattern */
-    #viewport {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      cursor: grab;
-      overflow: hidden;
-      background-color: #101318;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23262d38' stroke-width='1'%3E%3Cpath d='M0 32 L32 0 L64 32 L32 64 Z'/%3E%3Cpath d='M16 16 L48 16 L48 48 L16 48 Z' stroke-opacity='0.55'/%3E%3Ccircle cx='32' cy='32' r='3' fill='%232e3745' stroke='none'/%3E%3C/g%3E%3C/svg%3E");
-      background-size: 64px 64px;
-      background-repeat: repeat;
-    }
-    #viewport:active { cursor: grabbing; }
-
-    /* Transformable Map Stage (All layers share exact dimensions) */
-    #map-stage {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 2048px;   /* Match your Photoshop export width */
-      height: 2048px;  /* Match your Photoshop export height */
-      transform-origin: 0 0;
-      will-change: transform;
-      border: 2px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
-    }
-
-    .map-layer {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      /* image-rendering: pixelated; Keeps Minecraft map pixels sharp when zoomed */
-      transition: opacity 0.2s ease;
-    }
-    .map-layer.hidden { opacity: 0; }
-
-    /* Fixed UI Panels (Do not zoom/pan with map) */
-    .ui-panel {
-      position: fixed;
-      background: rgba(22, 25, 30, 0.88);
-      backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      padding: 14px 16px;
-      z-index: 10;
-    }
-
-    /* Top-Left: Layer Toggles & Quick Nav */
-    #controls { top: 16px; left: 16px; width: 220px; }
-    #controls h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: #9aa4b2; margin-bottom: 10px; }
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-      font-size: 14px;
-      cursor: pointer;
-    }
-    .nav-group {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    button {
-      background: #262b33;
-      color: #f0f2f5;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 13px;
-      cursor: pointer;
-      text-align: left;
-    }
-    button:hover { background: #323944; }
-
-    /* Top-Right: Compass Rose Overlay */
-    #compass {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      width: 96px;
-      height: 96px;
-      z-index: 10;
-      cursor: pointer;
-      filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
-      transition: transform 0.2s ease;
-    }
-    #compass:hover { transform: scale(1.05); }
-
-    /* Bottom-Right: Zoom Controls */
-    #zoom-bar {
-      bottom: 16px;
-      right: 16px;
-      display: flex;
-      gap: 6px;
-      padding: 8px;
-    }
-    #zoom-bar button { text-align: center; min-width: 34px; font-weight: 600; }
-  </style>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
 
   <div id="viewport">
-    <div id="map-stage">
-      <!-- Base Map -->
-      <img src="assets/base-terrain.png" class="map-layer" id="layer-base" alt="Base Terrain" />
-      <!-- Overlay Layers (Toggleable) -->
-      <img src="assets/layer-grid.png" class="map-layer" id="layer-grid" alt="Chunk Grid" />
-      <img src="assets/layer-grid-concentric.png" class="map-layer" id="layer-grid-concentric" alt="Concentric Grid" />
-      <img src="assets/layer-rails.png" class="map-layer" id="layer-rails" alt="Rail Network" />
-      <img src="assets/layer-rails-future.png" class="map-layer hidden" id="layer-rails-future" alt="Future Rail Network" />
-      <img src="assets/layer-rails-far-future.png" class="map-layer hidden" id="layer-rails-far-future" alt="Far Future Rail Network" />
-      <img src="assets/layer-landmarks.png" class="map-layer" id="layer-landmarks" alt="Landmarks & POIs" />
-      <img src="assets/layer-coords.png" class="map-layer" id="layer-coords" alt="Chunk Coords" />
-    </div>
+    <div id="map-stage"></div>
   </div>
 
-  <!-- Layer & Location Controls -->
+  <!-- Mobile Drawer Button -->
+  <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="controls">☰ Layers &amp; Nav</button>
+
+  <!-- Layer & Location Controls (Populated from data/map-config.js) -->
   <aside id="controls" class="ui-panel">
     <h2>Map Layers</h2>
-    <label class="toggle-row"><input type="checkbox" data-target="layer-rails-far-future" /> Far Future Rail Lines</label>
-    <label class="toggle-row"><input type="checkbox" data-target="layer-rails-future" /> Future Rail Lines</label>
-    <label class="toggle-row"><input type="checkbox" data-target="layer-rails" checked /> Rail Lines</label>
-    <label class="toggle-row"><input type="checkbox" data-target="layer-landmarks" checked /> Landmarks & Farms</label>
-    <label class="toggle-row"><input type="checkbox" data-target="layer-coords" checked /> Coords</label>
-    <label class="toggle-row"><input type="checkbox" data-target="layer-grid-concentric" checked /> Circle Grid</label>
-    <label class="toggle-row"><input type="checkbox" data-target="layer-grid" checked /> Grid</label>
+    <div id="layer-groups"></div>
 
     <div class="nav-group">
       <h2>Jump To</h2>
-      <!-- Coordinates are in map-stage pixels (0 to 2048) -->
-      <button onclick="focusPoint(1024, 1024, 3)">World Center</button>
-      <button onclick="focusPoint(900, 980, 4)">Haven Harbour</button>
-      <button onclick="focusPoint(1200, 1250, 4)">Mirage Metro</button>
+      <div id="waypoint-list" class="waypoint-list"></div>
     </div>
   </aside>
 
-  <!-- InDesign Compass Rose (Clicking resets view / centers North) -->
-  <img id="compass" src="assets/compass-rose.svg" alt="Compass Rose (Click to Reset View)" title="Reset View" onclick="resetView()" />
+  <!-- Compass Rose (Clicking resets view / centers North) -->
+  <img id="compass" src="assets/compass-rose.svg" alt="Compass Rose (Click to Reset View)" title="Reset View" />
 
   <!-- Zoom Buttons -->
   <div id="zoom-bar" class="ui-panel">
-    <button onclick="adjustZoom(1.25)">+</button>
-    <button onclick="adjustZoom(0.8)">−</button>
-    <button onclick="resetView()">Reset</button>
+    <button id="zoom-in" type="button" aria-label="Zoom In">+</button>
+    <button id="zoom-out" type="button" aria-label="Zoom Out">−</button>
+    <button id="zoom-reset" type="button">Reset</button>
   </div>
 
-  <script>
-    const viewport = document.getElementById('viewport');
-    const stage = document.getElementById('map-stage');
-    const MAP_SIZE = 2048;
-
-    let scale = 1;
-    let panX = 0;
-    let panY = 0;
-    let isDragging = false;
-    let startX = 0, startY = 0;
-
-    function updateTransform() {
-      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
-    }
-
-    // Layer Visibility Toggles
-    document.querySelectorAll('#controls input[type="checkbox"]').forEach(cb => {
-      cb.addEventListener('change', () => {
-        const layer = document.getElementById(cb.dataset.target);
-        layer.classList.toggle('hidden', !cb.checked);
-      });
-    });
-
-    // Drag to Pan
-    viewport.addEventListener('mousedown', e => {
-      isDragging = true;
-      startX = e.clientX - panX;
-      startY = e.clientY - panY;
-    });
-    window.addEventListener('mousemove', e => {
-      if (!isDragging) return;
-      panX = e.clientX - startX;
-      panY = e.clientY - startY;
-      updateTransform();
-    });
-    window.addEventListener('mouseup', () => { isDragging = false; });
-
-    // Scroll Wheel Zoom Toward Cursor
-    viewport.addEventListener('wheel', e => {
-      e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.15 : 0.87;
-      const nextScale = Math.min(Math.max(scale * factor, 0.2), 5);
-      const rect = viewport.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
-
-      panX = mx - ((mx - panX) / scale) * nextScale;
-      panY = my - ((my - panY) / scale) * nextScale;
-      scale = nextScale;
-      updateTransform();
-    }, { passive: false });
-
-    function adjustZoom(factor) {
-      const nextScale = Math.min(Math.max(scale * factor, 0.2), 5);
-      const cx = window.innerWidth / 2;
-      const cy = window.innerHeight / 2;
-      panX = cx - ((cx - panX) / scale) * nextScale;
-      panY = cy - ((cy - panY) / scale) * nextScale;
-      scale = nextScale;
-      updateTransform();
-    }
-
-    function focusPoint(mapX, mapY, targetScale = 1.5) {
-      scale = targetScale;
-      panX = (window.innerWidth / 2) - mapX * scale;
-      panY = (window.innerHeight / 2) - mapY * scale;
-      updateTransform();
-    }
-
-    function resetView() {
-      // Fit scale covers the full map; multiplying by sqrt(2) shows half the area
-      const fitScale = Math.min(window.innerWidth, window.innerHeight) / MAP_SIZE * 0.9;
-      scale = fitScale * Math.SQRT2;
-      panX = (window.innerWidth - MAP_SIZE * scale) / 2;
-      panY = (window.innerHeight - MAP_SIZE * scale) / 2;
-      updateTransform();
-    }
-
-    resetView();
-  </script>
+  <script src="data/map-config.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
