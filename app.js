@@ -69,11 +69,25 @@
   }
 
   function createPoiMarker(poi) {
+    function resolvePoiColor(poi) {
+    if (poi.owner && config.colors && config.colors[poi.owner]) {
+      return config.colors[poi.owner];
+    }
+    if (poi.color) {
+      return poi.color;
+    }
+    return null;
+    }
+    
     const marker = document.createElement('div');
     marker.className = `poi-marker poi-${poi.tier || 'minor'}`;
     marker.style.left = `${poi.x}px`;
     marker.style.top = `${poi.y}px`;
     marker.dataset.poiId = poi.id;
+    const resolvedColor = resolvePoiColor(poi);
+    if (resolvedColor) {
+      marker.style.color = resolvedColor;
+    }
 
     const iconWrap = document.createElement('div');
     iconWrap.className = 'poi-icon-wrap';

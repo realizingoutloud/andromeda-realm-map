@@ -91,7 +91,7 @@ body {
   height: 26px;
   border-radius: 999px;
   background: rgba(16, 19, 24, 0.92);
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border: 1.5px solid color-mix(in srgb, currentColor 65%, transparent);
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
   display: flex;
   align-items: center;
@@ -128,7 +128,7 @@ body {
   --tier-scale: 1.5;
   color: #b8c4d4;
   opacity: 0.9;
-  z-index: 1;
+  z-index: 4;
 }
 .poi-region .poi-icon-wrap {
   width: 22px;
@@ -155,9 +155,9 @@ body {
   pointer-events: none;
 }
 
-/* Tier 2: Bases, Settlements & Major Hubs (~15% smaller) */
+/* Tier 2: Settlements & Major Hubs (~15% smaller) */
 .poi-major {
-  --tier-scale: 0.85;
+  --tier-scale: 0.95;
   color: #ffd166;
   z-index: 3;
 }
@@ -175,13 +175,25 @@ body {
   font-weight: 600;
 }
 
-/* Tier 3: Farms, Portals & Minor Sites (~15% smaller) */
+/* Tier 3: Bases, Villages, and Minor things - still important (~15% smaller) */
 .poi-minor {
-  --tier-scale: 0.85;
+  --tier-scale: 0.9;
   color: #7bdff2;
   z-index: 2;
 }
 .poi-minor .poi-label {
+  font-size: 10px;
+  font-weight: 500;
+  color: #d7dde6;
+}
+
+/* Tier 4: Farms, Portals, Camps, Monuments, Shipwrecks */
+.poi-local {
+  --tier-scale: 0.8;
+  color: #808a93;
+  z-index: 1;
+}
+.poi-local .poi-label {
   font-size: 10px;
   font-weight: 500;
   color: #d7dde6;
