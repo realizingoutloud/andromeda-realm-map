@@ -292,6 +292,17 @@ window.MAP_CONFIG = {
       note: 'Village'
     },
     {
+      id: 'dustwater',
+      label: 'Dustwater',
+      x: 1075,
+      y: 1115,
+      icon: 'bell',
+      tier: 'minor',
+      jumpTo: true,
+      jumpScale: 4,
+      note: 'Village'
+    },
+    {
       id: 'mirage-metro',
       label: 'Mirage Metro',
       x: 1215,
@@ -363,7 +374,7 @@ window.MAP_CONFIG = {
     },
     {
       id: 'mine-002-dustwater-north',
-      label: 'Dustwater North Mine',
+      label: '',
       x: 1075,
       y: 1100,
       icon: 'minecart',
