@@ -8,6 +8,9 @@
 </head>
 <body>
 
+  <!-- Shared SVG Icon Sprite Sheet (Populated by app.js) -->
+  <svg id="svg-sprite" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;"></svg>
+
   <div id="viewport">
     <div id="map-stage"></div>
   </div>
@@ -15,7 +18,7 @@
   <!-- Mobile Drawer Button -->
   <button id="menu-toggle" type="button" aria-expanded="false" aria-controls="controls">☰ Layers &amp; Nav</button>
 
-  <!-- Layer & Location Controls (Populated from data/map-config.js) -->
+  <!-- Layer & Location Controls -->
   <aside id="controls" class="ui-panel">
     <h2>Map Layers</h2>
     <div id="layer-groups"></div>
@@ -35,6 +38,9 @@
     <button id="zoom-out" type="button" aria-label="Zoom Out">−</button>
     <button id="zoom-reset" type="button">Reset</button>
   </div>
+
+  <!-- Coordinate Picker Toast (Shift + Click on map) -->
+  <div id="coord-toast" class="ui-panel hidden" role="status" aria-live="polite"></div>
 
   <script src="data/map-config.js"></script>
   <script src="app.js"></script>
