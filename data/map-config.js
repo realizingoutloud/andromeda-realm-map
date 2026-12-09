@@ -218,6 +218,36 @@ window.MAP_CONFIG = {
     jumpScale: 3,
     note: ''
     },
+    {
+    id: 'gutash-wastelands',
+    label: 'Gutash Wastelands',
+    world: { x: 325, z: 432 },
+    icon: 'region',
+    tier: 'region',
+    jumpTo: false,
+    jumpScale: 3,
+    note: 'G\'s the boss \'round here'
+    },
+    {
+    id: 'jeet-wastelands',
+    label: 'Jeet Wastelands',
+    world: { x: 329, z: 201 },
+    icon: 'region',
+    tier: 'region',
+    jumpTo: false,
+    jumpScale: 3,
+    note: 'Jeet\'s the boss \'round here'
+    },
+    {
+    id: 'the-green-place',
+    label: 'The Green Place',
+    world: { x: 529, z: 341 },
+    icon: 'region',
+    tier: 'region',
+    jumpTo: false,
+    jumpScale: 3,
+    note: 'Rest here Furiousa'
+    },
 
     //-------------------------------------------
     // Tier: Major
@@ -331,20 +361,22 @@ window.MAP_CONFIG = {
     note: 'Village'
     },
     {
-    id: 'boreal-bend',
-    label: 'Boreal Bend',
-    world: { x: 468, z: -497 },
+    id: 'highgrass',
+    label: 'Highgrass',
+    world: { x: 470, z: -495 },
     icon: 'bell',
     tier: 'minor',
     jumpTo: false,
     jumpScale: 4,
-    note: 'Village (approx location)'
+    note: 'Village with Pillagers next door'
     },
 
     //-------------------------------------------
     // Tier: Local
     //-------------------------------------------
-      {
+    
+    //Trial Chambers
+    {
     id: 'trial-chamber-000',
     label: 'Trial Chamber 000',
     world: { x: -227, z: -54, y:-40 },
@@ -353,6 +385,19 @@ window.MAP_CONFIG = {
     jumpTo: false,
     jumpScale: 4,
     note: 'Water-level cave entrance or Birch \'camp\' area lead straight down spiraling'
+    },
+    
+    // Extra-HH Bases
+    {
+    id: 'bullet-town',
+    label: 'Bullet Town',
+    world: { x: 522, z: 432 },
+    icon: 'shieldCat',
+    owner: 'cam',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Iron farming base'
     },
     {
       id: 'base-cam-badlands-bulge',
@@ -365,6 +410,18 @@ window.MAP_CONFIG = {
       note: 'Badlands Bulge Base - CAM'
     },
     {
+      id: 'western-forrest-jwb',
+      label: '',
+      world: { x: -374, z: 3, y: 67 },
+      icon: 'shieldHeart',
+      owner: 'jwb',
+      tier: 'minor',
+      jumpTo: false,
+      note: 'Pale Forrest Base - JWB'
+    },
+
+    // Farms
+    {
       id: 'farm-haven-harbour',
       label: '',
       world: { x: -114, z: -54, y: 64 },
@@ -373,6 +430,8 @@ window.MAP_CONFIG = {
       jumpTo: false,
       note: 'Haven Harbor Public Farm (Wheat, Potatoes, Carrots, Beets)'
     },
+    
+    // Pillager Outposts
     {
       id: 'pillagers-badlands-bulge',
       label: '',
@@ -383,25 +442,27 @@ window.MAP_CONFIG = {
       note: 'Badlands Bulge Pillager Outpost'
     },
       {
-    id: 'lakeside-pillager-outpost',
-    label: 'Lakeside Pillager Outpost',
+    id: 'lakeside-pillagers',
+    label: '',
     world: { x: 492, z: 413 },
     icon: 'fort',
     tier: 'local',
     jumpTo: false,
     jumpScale: 4,
-    note: 'Steep, cliff-side outpost. Eastern shore.'
+    note: 'Steep, cliff-side outpost. Eastern shore. There, in The Citadel, you\'ll find Immorten Joe.'
     },
     {
-      id: 'western-forrest-jwb',
-      label: '',
-      world: { x: -374, z: 3, y: 67 },
-      icon: 'shieldHeart',
-      owner: 'jwb',
-      tier: 'minor',
-      jumpTo: false,
-      note: 'Pale Forrest Base - JWB'
+    id: 'highgrass-pillagers',
+    label: '',
+    world: { x: 465, z: -495 },
+    icon: 'fort',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Pillagers with Village next door'
     },
+    
+    // Portals
     {
       id: 'portal_000',
       label: 'Portal_000',
@@ -410,6 +471,16 @@ window.MAP_CONFIG = {
       tier: 'local',
       jumpTo: false,
       note: 'First Netherportal'
+    },
+    {
+    id: 'nether-portal-001',
+    label: 'Nether Portal 001',
+    world: { x: 366, z: -244 },
+    icon: 'doorOpen',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Opened portal made by Will - approx location mapped - exact is 1404, 64, -987'
     },
     {
       id: 'portal_002',
@@ -421,6 +492,18 @@ window.MAP_CONFIG = {
       note: 'Stronghold Netherportal'
     },
     {
+    id: 'nether-portal-003',
+    label: 'Nether Portal 003',
+    world: { x: 212, z: 190 },
+    icon: 'doorOpen',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Unopened portal on the coast north of Mirage Metro'
+    },
+    
+    // Mines
+    {
       id: 'mine-002-dustwater-north',
       label: '',
       world: { x: 51, z: 76, y: 58 },
@@ -428,6 +511,24 @@ window.MAP_CONFIG = {
       tier: 'local',
       jumpTo: false,
       note: 'Deep, waterfall-accessible mine just north of Dustwater - part sulfur/cinnabar, winds out under Mar Mirage, contains Amethyst Junction'
+    },
+    {
+      id: 'mine-003-se-badlands-channelside',
+      label: '',
+      world: { x:340, z: 360, y: 63 },
+      icon: 'minecart',
+      tier: 'local',
+      jumpTo: false,
+      note: 'Dark oak cliffside mineshaft -  probly 40% raided'
+    },
+    {
+      id: 'mine-004-se-badlands-lakeside',
+      label: '',
+      world: { x: 445, z: 388, y: 60 },
+      icon: 'minecart',
+      tier: 'local',
+      jumpTo: false,
+      note: 'Dark oak lakeside - probly 20% raided'
     }
   ]
 };
