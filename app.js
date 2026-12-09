@@ -4,7 +4,18 @@
   const MIN_SCALE = config.minScale || 0.2;
   const MAX_SCALE = config.maxScale || 5;
   const REGION_FADE_SCALE = config.regionFadeScale || 2.2;
+  const LOCAL_MIN_SCALE = config.localMinScale != null ? config.localMinScale : 2.0;
   const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  const cal = Object.assign({
+    scale: 1,
+    originX: MAP_SIZE / 2,
+    originY: null,
+    originZ: MAP_SIZE / 2,
+    skewX: 0,
+    skewZ: 0
+  }, config.coordCalibration || {});
+  const originZ = cal.originZ != null ? cal.originZ : (cal.originY != null ? cal.originY : MAP_SIZE / 2);
 
   const spriteSvg = document.getElementById('svg-sprite');
   const viewport = document.getElementById('viewport');
@@ -15,6 +26,24 @@
   const waypointListContainer = document.getElementById('waypoint-list');
   const compass = document.getElementById('compass');
   const coordToast = document.getElementById('coord-toast');
+
+  const creatorPanel = document.getElementById('marker-creator');
+  const openCreatorBtn = document.getElementById('open-creator-btn');
+  const closeCreatorBtn = document.getElementById('close-creator-btn');
+  const markerForm = document.getElementById('marker-form');
+  const poiLabelInput = document.getElementById('poi-label');
+  const poiWorldXInput = document.getElementById('poi-world-x');
+  const poiWorldZInput = document.getElementById('poi-world-z');
+  const poiWorldYInput = document.getElementById('poi-world-y');
+  const pickOnMapBtn = document.getElementById('pick-on-map-btn');
+  const pickStatus = document.getElementById('pick-status');
+  const poiTierSelect = document.getElementById('poi-tier');
+  const poiIconSelect = document.getElementById('poi-icon');
+  const poiOwnerSelect = document.getElementById('poi-owner');
+  const poiJumpToInput = document.getElementById('poi-jump-to');
+  const poiNoteInput = document.getElementById('poi-note');
+  const copySnippetBtn = document.getElementById('copy-snippet-btn');
+  const snippetOutput = document.getElementById('poi-snippet-output');
 
   stage.style.width = `${MAP_SIZE}px`;
   stage.style.height = `${MAP_SIZE}px`;
@@ -28,22 +57,75 @@
   let lastPinchDist = 0;
   let wheelTimer = null;
   let toastTimer = null;
+  let isPickingCoords = false;
+
+  // Translate in-game (x, z, optional y altitude) -> stage pixels (pxX, pxY)
+  function worldToMap(worldX, worldZ, worldY = null) {
+    const pxX = cal.originX + worldX * cal.scale + worldZ * (cal.skewX || 0);
+    const pxY = originZ + worldZ * cal.scale + worldX * (cal.skewZ || 0);
+    return {
+      x: Math.round(pxX * 10) / 10,
+      y: Math.round(pxY * 10) / 10,
+      altitude: worldY != null && worldY !== '' ? Number(worldY) : null
+    };
+  }
+
+  // Inverse helper for Shift+Click and "Pick Coords on Map"
+  function mapToWorld(pxX, pxY) {
+    const worldX = Math.round((pxX - cal.originX) / cal.scale);
+    const worldZ = Math.round((pxY - originZ) / cal.scale);
+    return { x: worldX, z: worldZ };
+  }
+
+  function getPoiCoords(poi) {
+    if (poi.world && typeof poi.world.x === 'number' && typeof poi.world.z === 'number') {
+      const alt = poi.world.y != null ? poi.world.y : (poi.y != null ? poi.y : null);
+      const translated = worldToMap(poi.world.x, poi.world.z, alt);
+      return {
+        x: translated.x,
+        y: translated.y,
+        worldX: poi.world.x,
+        worldZ: poi.world.z,
+        altitude: translated.altitude
+      };
+    }
+    const fallbackWorld = mapToWorld(poi.x || 0, poi.y || 0);
+    return {
+      x: poi.x || 0,
+      y: poi.y || 0,
+      worldX: fallbackWorld.x,
+      worldZ: fallbackWorld.z,
+      altitude: poi.altitude != null ? poi.altitude : null
+    };
+  }
 
   function setInteracting(active) {
     stage.classList.toggle('is-interacting', active);
   }
 
-  function updateRegionZoomVisibility() {
-    const shouldFade = scale >= REGION_FADE_SCALE;
+  function updateZoomTierVisibility() {
+    const fadeRegions = scale >= REGION_FADE_SCALE;
     document.querySelectorAll('.poi-marker.poi-region').forEach(marker => {
-      marker.classList.toggle('zoom-faded', shouldFade);
+      marker.classList.toggle('zoom-faded', fadeRegions);
+    });
+
+    const hideLocal = scale < LOCAL_MIN_SCALE;
+    document.querySelectorAll('.poi-marker.poi-local').forEach(marker => {
+      marker.classList.toggle('zoom-hidden', hideLocal);
     });
   }
 
   function updateTransform() {
     stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
     document.documentElement.style.setProperty('--map-scale', scale);
-    updateRegionZoomVisibility();
+    updateZoomTierVisibility();
+  }
+
+  function showToast(message) {
+    coordToast.textContent = message;
+    coordToast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => coordToast.classList.add('hidden'), 2600);
   }
 
   // Build shared <symbol> definitions from config.icons
@@ -68,8 +150,7 @@
     return img;
   }
 
-  function createPoiMarker(poi) {
-    function resolvePoiColor(poi) {
+  function resolvePoiColor(poi) {
     if (poi.owner && config.colors && config.colors[poi.owner]) {
       return config.colors[poi.owner];
     }
@@ -77,13 +158,16 @@
       return poi.color;
     }
     return null;
-    }
-    
+  }
+
+  function createPoiMarker(poi) {
+    const coords = getPoiCoords(poi);
     const marker = document.createElement('div');
     marker.className = `poi-marker poi-${poi.tier || 'minor'}`;
-    marker.style.left = `${poi.x}px`;
-    marker.style.top = `${poi.y}px`;
+    marker.style.left = `${coords.x}px`;
+    marker.style.top = `${coords.y}px`;
     marker.dataset.poiId = poi.id;
+
     const resolvedColor = resolvePoiColor(poi);
     if (resolvedColor) {
       marker.style.color = resolvedColor;
@@ -105,11 +189,14 @@
     label.className = 'poi-label';
     label.textContent = poi.label;
 
+    const altText = coords.altitude != null ? ` · Y ${coords.altitude}` : '';
+    const metaLine = `Game (${coords.worldX}, ${coords.worldZ}${altText}) · Map (${coords.x}, ${coords.y})`;
+
     const tooltip = document.createElement('div');
     tooltip.className = 'poi-tooltip';
     tooltip.innerHTML = `
-      <div class="poi-tooltip-title">${poi.label}</div>
-      <div class="poi-tooltip-meta">Map (${poi.x}, ${poi.y})</div>
+      <div class="poi-tooltip-title">${poi.label || poi.id}</div>
+      <div class="poi-tooltip-meta">${metaLine}</div>
       ${poi.note ? `<div class="poi-tooltip-note">${poi.note}</div>` : ''}
     `;
 
@@ -137,6 +224,33 @@
     });
 
     return container;
+  }
+
+  function addJumpToButton(poi) {
+    if (!poi.jumpTo) return;
+    const coords = getPoiCoords(poi);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = poi.label || poi.id;
+    btn.addEventListener('click', () => {
+      focusPoint(coords.x, coords.y, poi.jumpScale || 3);
+      document.querySelectorAll('.poi-marker.active').forEach(el => el.classList.remove('active'));
+      const marker = document.querySelector(`.poi-marker[data-poi-id="${poi.id}"]`);
+      if (marker) marker.classList.add('active');
+    });
+    waypointListContainer.appendChild(btn);
+  }
+
+  function appendPoiToMap(poi) {
+    config.pois = config.pois || [];
+    config.pois.push(poi);
+    const tier = poi.tier || 'minor';
+    const layerEl = document.getElementById(`layer-landmarks-${tier}`);
+    if (layerEl) {
+      layerEl.appendChild(createPoiMarker(poi));
+    }
+    addJumpToButton(poi);
+    updateZoomTierVisibility();
   }
 
   function renderMapAndControls() {
@@ -221,18 +335,117 @@
 
     (config.pois || [])
       .filter(poi => poi.jumpTo)
-      .forEach(poi => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = poi.label;
-        btn.addEventListener('click', () => {
-          focusPoint(poi.x, poi.y, poi.jumpScale || 3);
-          document.querySelectorAll('.poi-marker.active').forEach(el => el.classList.remove('active'));
-          const marker = document.querySelector(`.poi-marker[data-poi-id="${poi.id}"]`);
-          if (marker) marker.classList.add('active');
-        });
-        waypointListContainer.appendChild(btn);
-      });
+      .forEach(addJumpToButton);
+  }
+
+  // Populate Marker Creator dropdowns from config.icons and config.colors
+  function initMarkerCreator() {
+    Object.keys(config.icons || {}).forEach(iconKey => {
+      const opt = document.createElement('option');
+      opt.value = iconKey;
+      opt.textContent = iconKey;
+      if (iconKey === 'landmark') opt.selected = true;
+      poiIconSelect.appendChild(opt);
+    });
+
+    const noneOpt = document.createElement('option');
+    noneOpt.value = '';
+    noneOpt.textContent = '(Tier default)';
+    poiOwnerSelect.appendChild(noneOpt);
+
+    Object.keys(config.colors || {}).forEach(ownerKey => {
+      const opt = document.createElement('option');
+      opt.value = ownerKey;
+      opt.textContent = ownerKey;
+      poiOwnerSelect.appendChild(opt);
+    });
+
+    openCreatorBtn.addEventListener('click', () => {
+      creatorPanel.classList.remove('hidden');
+      if (window.innerWidth <= 680) setMenuOpen(false);
+    });
+
+    closeCreatorBtn.addEventListener('click', () => {
+      isPickingCoords = false;
+      viewport.classList.remove('picking-coords');
+      pickStatus.textContent = '';
+      creatorPanel.classList.add('hidden');
+    });
+
+    pickOnMapBtn.addEventListener('click', () => {
+      isPickingCoords = !isPickingCoords;
+      viewport.classList.toggle('picking-coords', isPickingCoords);
+      pickStatus.textContent = isPickingCoords ? 'Click map...' : '';
+    });
+
+    function buildPoiFromForm() {
+      const label = poiLabelInput.value.trim();
+      const slug = (label || `poi-${Date.now()}`)
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || `poi-${Date.now()}`;
+
+      const worldX = Number(poiWorldXInput.value || 0);
+      const worldZ = Number(poiWorldZInput.value || 0);
+      const rawY = poiWorldYInput.value.trim();
+      const worldY = rawY !== '' ? Number(rawY) : null;
+      const tier = poiTierSelect.value;
+      const icon = poiIconSelect.value || 'landmark';
+      const owner = poiOwnerSelect.value;
+      const jumpTo = poiJumpToInput.checked;
+      const note = poiNoteInput.value.trim();
+
+      const poi = {
+        id: slug,
+        label,
+        world: worldY != null ? { x: worldX, z: worldZ, y: worldY } : { x: worldX, z: worldZ },
+        icon,
+        ...(owner ? { owner } : {}),
+        tier,
+        jumpTo,
+        jumpScale: tier === 'region' ? 3 : 4,
+        note
+      };
+      return poi;
+    }
+
+    function formatPoiSnippet(poi) {
+      const worldStr = poi.world.y != null
+        ? `{ x: ${poi.world.x}, z: ${poi.world.z}, y: ${poi.world.y} }`
+        : `{ x: ${poi.world.x}, z: ${poi.world.z} }`;
+      const lines = [
+        `  {`,
+        `    id: '${poi.id}',`,
+        `    label: '${poi.label.replace(/'/g, "\\'")}',`,
+        `    world: ${worldStr},`,
+        `    icon: '${poi.icon}',`
+      ];
+      if (poi.owner) lines.push(`    owner: '${poi.owner}',`);
+      lines.push(`    tier: '${poi.tier}',`);
+      lines.push(`    jumpTo: ${poi.jumpTo},`);
+      lines.push(`    jumpScale: ${poi.jumpScale},`);
+      lines.push(`    note: '${poi.note.replace(/'/g, "\\'")}'`);
+      lines.push(`  },`);
+      return lines.join('\n');
+    }
+
+    markerForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const poi = buildPoiFromForm();
+      appendPoiToMap(poi);
+      snippetOutput.value = formatPoiSnippet(poi);
+      showToast(`Added "${poi.label || poi.id}" to map`);
+    });
+
+    copySnippetBtn.addEventListener('click', () => {
+      const poi = buildPoiFromForm();
+      const text = formatPoiSnippet(poi);
+      snippetOutput.value = text;
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      showToast('Copied POI config snippet');
+    });
   }
 
   function syncGroupState(groupCb, childCbs) {
@@ -251,19 +464,28 @@
     setMenuOpen(!controls.classList.contains('open'));
   });
 
-  // Shift + Click Coordinate Helper for Authoring POIs
+  // Shift + Click Coordinate Helper or "Pick Coords on Map" mode
   viewport.addEventListener('click', e => {
+    const rect = viewport.getBoundingClientRect();
+    const mapX = Math.round((e.clientX - rect.left - panX) / scale);
+    const mapY = Math.round((e.clientY - rect.top - panY) / scale);
+    const world = mapToWorld(mapX, mapY);
+
+    if (isPickingCoords) {
+      poiWorldXInput.value = world.x;
+      poiWorldZInput.value = world.z;
+      isPickingCoords = false;
+      viewport.classList.remove('picking-coords');
+      pickStatus.textContent = `Picked (${world.x}, ${world.z})`;
+      showToast(`Game (${world.x}, ${world.z}) · Map (${mapX}, ${mapY})`);
+      return;
+    }
+
     if (e.shiftKey) {
-      const rect = viewport.getBoundingClientRect();
-      const mapX = Math.round((e.clientX - rect.left - panX) / scale);
-      const mapY = Math.round((e.clientY - rect.top - panY) / scale);
-      const snippet = `x: ${mapX}, y: ${mapY}`;
-      console.log(`[Andromeda Map Coords] { ${snippet} }`);
+      const snippet = `world: { x: ${world.x}, z: ${world.z}, y: 64 }`;
+      console.log(`[Andromeda Map Coords] Game (${world.x}, ${world.z}) | Map (${mapX}, ${mapY})`);
       if (navigator.clipboard) navigator.clipboard.writeText(snippet).catch(() => {});
-      coordToast.textContent = `Copied: ${snippet}`;
-      coordToast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => coordToast.classList.add('hidden'), 2600);
+      showToast(`Copied: ${snippet} (Map ${mapX}, ${mapY})`);
       return;
     }
 
@@ -403,5 +625,6 @@
 
   buildIconSprite();
   renderMapAndControls();
+  initMarkerCreator();
   resetView();
 })();

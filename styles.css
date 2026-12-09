@@ -30,6 +30,7 @@ body {
   background-repeat: repeat;
 }
 #viewport:active { cursor: grabbing; }
+#viewport.picking-coords { cursor: crosshair; }
 
 /* Transformable Map Stage */
 #map-stage {
@@ -75,7 +76,6 @@ body {
   align-items: center;
   gap: 3px;
   cursor: pointer;
-  /* Base counter-scale so markers stay readable across zoom levels */
   --tier-scale: 1;
   transform: translate(-50%, -50%) scale(calc((1 / pow(var(--map-scale), 0.68)) * var(--tier-scale)));
   transform-origin: center center;
@@ -84,6 +84,10 @@ body {
 .poi-marker:hover,
 .poi-marker.active {
   z-index: 6;
+}
+.poi-marker.zoom-hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .poi-icon-wrap {
@@ -155,7 +159,7 @@ body {
   pointer-events: none;
 }
 
-/* Tier 2: Settlements & Major Hubs (~15% smaller) */
+/* Tier 2: Settlements & Major Hubs */
 .poi-major {
   --tier-scale: 0.95;
   color: #ffd166;
@@ -175,7 +179,7 @@ body {
   font-weight: 600;
 }
 
-/* Tier 3: Bases, Villages, and Minor things - still important (~15% smaller) */
+/* Tier 3: Bases, Villages, and Minor things */
 .poi-minor {
   --tier-scale: 0.9;
   color: #7bdff2;
@@ -205,8 +209,8 @@ body {
   bottom: calc(100% + 8px);
   left: 50%;
   transform: translateX(-50%);
-  min-width: 160px;
-  max-width: 230px;
+  min-width: 170px;
+  max-width: 240px;
   padding: 8px 10px;
   border-radius: 8px;
   background: rgba(22, 25, 30, 0.96);
@@ -245,6 +249,125 @@ body {
   border-radius: 10px;
   padding: 14px 16px;
   z-index: 10;
+}
+.ui-panel.hidden {
+  display: none;
+}
+
+/* Marker Creator Form Panel */
+#marker-creator {
+  top: calc(16px + env(safe-area-inset-top));
+  left: calc(272px + env(safe-area-inset-left));
+  width: min(320px, calc(100vw - 296px));
+  max-height: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.creator-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.creator-header h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9aa4b2;
+}
+.icon-close-btn {
+  min-height: 28px;
+  min-width: 28px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+}
+.creator-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #b8c4d4;
+}
+.field input,
+.field select,
+.snippet-box {
+  background: rgba(14, 17, 22, 0.9);
+  color: #f0f2f5;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 7px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+  font-family: inherit;
+}
+.field input:focus,
+.field select:focus,
+.snippet-box:focus {
+  outline: none;
+  border-color: #6ea8fe;
+}
+.field-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.field-row-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.85fr;
+  gap: 8px;
+}
+.check-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  padding-top: 16px;
+  cursor: pointer;
+}
+.creator-actions-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pick-status {
+  font-size: 11.5px;
+  color: #ffd166;
+}
+.creator-submit-row {
+  display: flex;
+  gap: 8px;
+}
+.creator-submit-row button {
+  flex: 1;
+  text-align: center;
+}
+.primary-btn {
+  background: #335c9c;
+  border-color: rgba(110, 168, 254, 0.45);
+  font-weight: 600;
+}
+.primary-btn:hover {
+  background: #3d6eb8;
+}
+.full-btn {
+  width: 100%;
+  text-align: center;
+  font-weight: 600;
+}
+.snippet-box {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  resize: vertical;
+  user-select: all;
+  -webkit-user-select: all;
 }
 
 /* Mobile Menu Toggle Button (Hidden on Desktop) */
@@ -421,9 +544,6 @@ button:active { background: #3c4452; }
   color: #d7dde6;
   pointer-events: none;
 }
-#coord-toast.hidden {
-  display: none;
-}
 
 /* Mobile & Narrow Viewport Layout */
 @media (max-width: 680px) {
@@ -448,6 +568,14 @@ button:active { background: #3c4452; }
     transform: translateX(0);
     opacity: 1;
     pointer-events: auto;
+  }
+
+  #marker-creator {
+    top: calc(64px + env(safe-area-inset-top));
+    left: calc(14px + env(safe-area-inset-left));
+    width: calc(100vw - 28px);
+    max-height: calc(100dvh - 140px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    z-index: 15;
   }
 
   .group-master {

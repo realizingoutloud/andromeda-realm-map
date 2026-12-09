@@ -27,7 +27,87 @@
       <h2>Jump To</h2>
       <div id="waypoint-list" class="waypoint-list"></div>
     </div>
+
+    <div class="nav-group">
+      <button id="open-creator-btn" type="button" class="full-btn">+ Add Marker</button>
+    </div>
   </aside>
+
+  <!-- Marker Creator Form Panel -->
+  <section id="marker-creator" class="ui-panel hidden" aria-label="Create Marker">
+    <div class="creator-header">
+      <h2>New POI Marker</h2>
+      <button id="close-creator-btn" type="button" class="icon-close-btn" aria-label="Close Marker Creator">✕</button>
+    </div>
+
+    <form id="marker-form" class="creator-form">
+      <label class="field">
+        <span>Label</span>
+        <input id="poi-label" name="label" type="text" placeholder="e.g. Slime Chunk Outpost" />
+      </label>
+
+      <div class="field-row-3">
+        <label class="field">
+          <span>Game X</span>
+          <input id="poi-world-x" name="worldX" type="number" step="1" value="0" required />
+        </label>
+        <label class="field">
+          <span>Game Z</span>
+          <input id="poi-world-z" name="worldZ" type="number" step="1" value="0" required />
+        </label>
+        <label class="field">
+          <span>Alt (Y)</span>
+          <input id="poi-world-y" name="worldY" type="number" step="1" placeholder="64" />
+        </label>
+      </div>
+
+      <div class="creator-actions-inline">
+        <button id="pick-on-map-btn" type="button">Pick Coords on Map</button>
+        <span id="pick-status" class="pick-status"></span>
+      </div>
+
+      <div class="field-row-2">
+        <label class="field">
+          <span>Tier</span>
+          <select id="poi-tier" name="tier">
+            <option value="region">Region (Tier 1)</option>
+            <option value="major">Major (Tier 2)</option>
+            <option value="minor" selected>Minor (Tier 3)</option>
+            <option value="local">Local (Tier 4)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Icon</span>
+          <select id="poi-icon" name="icon"></select>
+        </label>
+      </div>
+
+      <div class="field-row-2">
+        <label class="field">
+          <span>Owner / Color</span>
+          <select id="poi-owner" name="owner"></select>
+        </label>
+
+        <label class="field check-field">
+          <input id="poi-jump-to" name="jumpTo" type="checkbox" />
+          <span>Add to Jump To</span>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Note</span>
+        <input id="poi-note" name="note" type="text" placeholder="Optional details, rail line, or coords note" />
+      </label>
+
+      <div class="creator-submit-row">
+        <button type="submit" class="primary-btn">Add to Map</button>
+        <button id="copy-snippet-btn" type="button">Copy Config Snippet</button>
+      </div>
+
+      <textarea id="poi-snippet-output" class="snippet-box" rows="6" readonly placeholder="Generated map-config.js entry appears here..."></textarea>
+    </form>
+  </section>
 
   <!-- Compass Rose (Clicking resets view / centers North) -->
   <img id="compass" src="assets/compass-rose.svg" alt="Compass Rose (Click to Reset View)" title="Reset View" />
