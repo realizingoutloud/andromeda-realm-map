@@ -2,6 +2,18 @@ window.MAP_CONFIG = {
   mapSize: 2048,
   minScale: 0.2,
   maxScale: 5,
+  regionFadeScale: 2.2,
+  // Local (Tier 4) markers appear once zoom reaches or exceeds this scale
+  localMinScale: 2.0,
+  // Calibrates in-game (X, Z) -> stage (pxX, pxY).
+  // Tune scale / originX / originZ / skewX / skewZ as you gather ground-truth points.
+  coordCalibration: {
+    scale: 1,       // map pixels per Minecraft block
+    originX: 1024,  // stage X pixel corresponding to in-game X = 0
+    originZ: 1024,  // stage Y pixel corresponding to in-game Z = 0
+    skewX: 0,       // optional small adjustment for stitched map drift
+    skewZ: 0
+  },
   baseLayer: {
     id: 'layer-base',
     src: 'assets/base-terrain.png',
@@ -150,28 +162,16 @@ window.MAP_CONFIG = {
       ]
     }
   ],
-  // Coordinates are in map-stage pixels (0 to mapSize)
+  // Supports in-game coords via world: { x, z, y } (translated to stage pixels),
+  // or legacy direct stage { x, y }. Optional `y` stores altitude for future use.
   pois: [
     //-------------------------------------------
-    //Tier: Region
+    // Tier: Region
     //-------------------------------------------
-
-    // {
-    //   id: 'world-center',
-    //   label: 'World Center',
-    //   x: 1024,
-    //   y: 1024,
-    //   icon: 'hub',
-    //   tier: 'major',
-    //   jumpTo: true,
-    //   jumpScale: 3,
-    //   note: 'Spawn - (0,0)'
-    // },
     {
       id: 'endless-desert',
       label: 'Endless Desert',
-      x: 1100,
-      y: 1025,
+      world: { x: 76, z: 1, y: 64 },
       icon: 'region',
       tier: 'region',
       jumpTo: true,
@@ -179,10 +179,19 @@ window.MAP_CONFIG = {
       note: 'At least it feels endless...'
     },
     {
+    id: 'saline-county',
+    label: 'Saline County',
+    world: { x: -342, z: 59 },
+    icon: 'region',
+    tier: 'region',
+    jumpTo: false,
+    jumpScale: 3,
+    note: 'Rubens vs Rustlers'
+    },
+    {
       id: 'Aleutia',
       label: 'Aleutia',
-      x: 620,
-      y: 520,
+      world: { x: -404, z: -504, y: 70 },
       icon: 'region',
       tier: 'region',
       jumpTo: true,
@@ -192,24 +201,31 @@ window.MAP_CONFIG = {
     {
       id: 'louisiana',
       label: 'Free State of Louisiana',
-      x: 630,
-      y: 1375,
+      world: { x: -394, z: 351, y: 63 },
       icon: 'region',
       tier: 'region',
       jumpTo: true,
       jumpScale: 3,
       note: 'Da bah-you'
     },
-    
-    //-------------------------------------------
-    //Tier: Major
-    //-------------------------------------------
+    {
+    id: 'portlandia',
+    label: 'Portlandia',
+    world: { x: -453, z: -220 },
+    icon: 'region',
+    tier: 'region',
+    jumpTo: false,
+    jumpScale: 3,
+    note: ''
+    },
 
+    //-------------------------------------------
+    // Tier: Major
+    //-------------------------------------------
     {
       id: 'haven-harbour',
       label: 'Haven Harbour',
-      x: 892,
-      y: 978,
+      world: { x: -132, z: -46, y: 63 },
       icon: 'ship',
       owner: 'allied',
       tier: 'major',
@@ -218,27 +234,24 @@ window.MAP_CONFIG = {
       note: 'Protected inland hub'
     },
 
-
     //-------------------------------------------
-    //Tier: Minor
+    // Tier: Minor
     //-------------------------------------------
-
     // Harbour Bases
     {
       id: 'harbour-base-cam',
       label: 'CAM',
-      x: 895,
-      y: 960,
+      world: { x: -129, z: -64, y: 64 },
       icon: 'shieldCat',
       owner: 'cam',
       tier: 'minor',
       jumpTo: false,
       note: 'Harbour Base - Cody | (Orange & Red Link)'
-    },{
+    },
+    {
       id: 'harbour-base-ble',
       label: 'BLE',
-      x: 910,
-      y: 995,
+      world: { x: -114, z: -29, y: 64 },
       icon: 'shieldDog',
       owner: 'ble',
       tier: 'minor',
@@ -248,8 +261,7 @@ window.MAP_CONFIG = {
     {
       id: 'harbour-base-axk',
       label: 'AXK',
-      x: 885,
-      y: 995,
+      world: { x: -139, z: -29, y: 64 },
       icon: 'shieldQuartered',
       owner: 'axk',
       tier: 'minor',
@@ -259,21 +271,19 @@ window.MAP_CONFIG = {
     {
       id: 'harbour-base-jwb',
       label: 'JWB',
-      x: 915,
-      y: 950,
+      world: { x: -109, z: -74, y: 64 },
       icon: 'shieldHeart',
       owner: 'jwb',
       tier: 'minor',
       jumpTo: false,
       note: 'Harbour Base - Will | (Magenta & Red Link)'
     },
-    
+
     // Villages
     {
       id: 'dtlr',
       label: 'DTLR',
-      x: 970,
-      y: 938,
+      world: { x: -54, z: -86, y: 68 },
       icon: 'bell',
       tier: 'minor',
       jumpTo: true,
@@ -283,8 +293,7 @@ window.MAP_CONFIG = {
     {
       id: 'argenta',
       label: 'Argenta',
-      x: 1125,
-      y: 870,
+      world: { x: 101, z: -154, y: 72 },
       icon: 'bell',
       tier: 'minor',
       jumpTo: true,
@@ -294,8 +303,7 @@ window.MAP_CONFIG = {
     {
       id: 'dustwater',
       label: 'Dustwater',
-      x: 1075,
-      y: 1115,
+      world: { x: 51, z: 91, y: 65 },
       icon: 'bell',
       tier: 'minor',
       jumpTo: true,
@@ -305,47 +313,69 @@ window.MAP_CONFIG = {
     {
       id: 'mirage-metro',
       label: 'Mirage Metro',
-      x: 1215,
-      y: 1270,
+      world: { x: 191, z: 246, y: 64 },
       icon: 'bell',
       tier: 'minor',
       jumpTo: true,
       jumpScale: 4,
       note: 'Village - Southeast coast of Mar Mirage'
     },
-    
-    // Other Bases
-   
-    
+
     //-------------------------------------------
-    //Tier: Local
+    // Tier: Local
     //-------------------------------------------
-     {
+      {
+    id: 'trial-chamber-000',
+    label: 'Trial Chamber 000',
+    world: { x: -227, z: -54, y:-40 },
+    icon: 'swords',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Water-level cave entrance or Birch \'camp\' area lead straight down spiraling'
+    },
+    {
       id: 'base-cam-badlands-bulge',
       label: '',
-      x: 875,
-      y: 1155,
+      world: { x: -149, z: 131, y: 66 },
       icon: 'shieldCat',
       owner: 'cam',
       tier: 'local',
       jumpTo: false,
       note: 'Badlands Bulge Base - CAM'
     },
-     {
+    {
+      id: 'farm-haven-harbour',
+      label: '',
+      world: { x: -114, z: -54, y: 64 },
+      icon: 'wheat',
+      tier: 'local',
+      jumpTo: false,
+      note: 'Haven Harbor Public Farm (Wheat, Potatoes, Carrots, Beets)'
+    },
+    {
       id: 'pillagers-badlands-bulge',
       label: '',
-      x: 905,
-      y: 1140,
+      world: { x: -119, z: 116, y: 74 },
       icon: 'fort',
       tier: 'local',
       jumpTo: false,
       note: 'Badlands Bulge Pillager Outpost'
     },
+      {
+    id: 'lakeside-pillager-outpost',
+    label: 'Lakeside Pillager Outpost',
+    world: { x: 492, z: 413 },
+    icon: 'fort',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Steep, cliff-side outpost. Eastern shore.'
+    },
     {
       id: 'western-forrest-jwb',
       label: '',
-      x: 650,
-      y: 1027,
+      world: { x: -374, z: 3, y: 67 },
       icon: 'shieldHeart',
       owner: 'jwb',
       tier: 'minor',
@@ -355,8 +385,7 @@ window.MAP_CONFIG = {
     {
       id: 'portal_000',
       label: 'Portal_000',
-      x: 886,
-      y: 944,
+      world: { x: -138, z: -80, y: 64 },
       icon: 'doorClosed',
       tier: 'local',
       jumpTo: false,
@@ -365,8 +394,7 @@ window.MAP_CONFIG = {
     {
       id: 'portal_002',
       label: 'Portal_002',
-      x: 1000,
-      y: 250,
+      world: { x: -24, z: -774, y: 42 },
       icon: 'doorClosed',
       tier: 'local',
       jumpTo: false,
@@ -375,23 +403,11 @@ window.MAP_CONFIG = {
     {
       id: 'mine-002-dustwater-north',
       label: '',
-      x: 1075,
-      y: 1100,
+      world: { x: 51, z: 76, y: 58 },
       icon: 'minecart',
       tier: 'local',
       jumpTo: false,
       note: 'Deep, waterfall-accessible mine just north of Dustwater - part sulfur/cinnabar, winds out under Mar Mirage, contains Amethyst Junction'
     }
-    // ,
-    // {
-    //   id: 'test',
-    //   label: 'Test',
-    //   x: 1024,
-    //   y: 1024,
-    //   icon: 'minecart',
-    //   tier: 'local',
-    //   jumpTo: false,
-    //   note: 'Just Testing!'
-    // }
   ]
 };
