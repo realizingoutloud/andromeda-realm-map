@@ -320,6 +320,26 @@ window.MAP_CONFIG = {
       jumpScale: 4,
       note: 'Village - Southeast coast of Mar Mirage'
     },
+    {
+    id: 'marshpoint',
+    label: 'Marshpoint',
+    world: { x: 371, z: -334 },
+    icon: 'bell',
+    tier: 'minor',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Village'
+    },
+    {
+    id: 'boreal-bend',
+    label: 'Boreal Bend',
+    world: { x: 468, z: -497 },
+    icon: 'bell',
+    tier: 'minor',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Village (approx location)'
+    },
 
     //-------------------------------------------
     // Tier: Local
