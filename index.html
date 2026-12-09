@@ -28,13 +28,21 @@
       <div id="waypoint-list" class="waypoint-list"></div>
     </div>
 
-    <div class="nav-group">
-      <button id="open-creator-btn" type="button" class="full-btn">+ Add Marker</button>
+    <div class="nav-group dev-footer">
+      <label class="toggle-row dev-switch-row">
+        <input id="dev-mode-toggle" type="checkbox" />
+        <span>Dev Mode</span>
+      </label>
+
+      <div id="dev-tools-menu" class="dev-tools-menu hidden">
+        <button id="open-creator-btn" type="button" class="full-btn">+ Add Marker</button>
+        <button id="open-tracer-btn" type="button" class="full-btn">~ Trace Rail</button>
+      </div>
     </div>
   </aside>
 
-  <!-- Marker Creator Form Panel -->
-  <section id="marker-creator" class="ui-panel hidden" aria-label="Create Marker">
+  <!-- Dev Panel 1: Marker Creator Form -->
+  <section id="marker-creator" class="ui-panel dev-panel hidden" aria-label="Create Marker">
     <div class="creator-header">
       <h2>New POI Marker</h2>
       <button id="close-creator-btn" type="button" class="icon-close-btn" aria-label="Close Marker Creator">✕</button>
@@ -42,7 +50,7 @@
 
     <form id="marker-form" class="creator-form">
       <label class="field">
-        <span>Label</span>
+        <span>Label (leave blank for icon-only)</span>
         <input id="poi-label" name="label" type="text" placeholder="e.g. Slime Chunk Outpost" />
       </label>
 
@@ -102,10 +110,77 @@
 
       <div class="creator-submit-row">
         <button type="submit" class="primary-btn">Add to Map</button>
-        <button id="copy-snippet-btn" type="button">Copy Config Snippet</button>
+        <button id="copy-snippet-btn" type="button">Copy Snippet</button>
       </div>
 
       <textarea id="poi-snippet-output" class="snippet-box" rows="6" readonly placeholder="Generated map-config.js entry appears here..."></textarea>
+    </form>
+  </section>
+
+  <!-- Dev Panel 2: Vector Rail Tracer -->
+  <section id="rail-tracer" class="ui-panel dev-panel hidden" aria-label="Trace Rail Line">
+    <div class="creator-header">
+      <h2>Trace Rail Line</h2>
+      <button id="close-tracer-btn" type="button" class="icon-close-btn" aria-label="Close Rail Tracer">✕</button>
+    </div>
+
+    <form id="rail-form" class="creator-form">
+      <label class="field">
+        <span>Line Name</span>
+        <input id="rail-name" type="text" placeholder="e.g. Orange & Red Mainline" required />
+      </label>
+
+      <div class="field-row-2">
+        <label class="field">
+          <span>Status Layer</span>
+          <select id="rail-status">
+            <option value="current" selected>Current</option>
+            <option value="phase-2">Phase 2</option>
+            <option value="phase-3">Phase 3</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Selected Wool</span>
+          <input id="rail-color-display" type="text" readonly value="Orange (#F07613)" />
+        </label>
+      </div>
+
+      <div class="field">
+        <span>Wool Color</span>
+        <div id="wool-swatches" class="wool-swatches" role="radiogroup" aria-label="Minecraft Wool Colors"></div>
+      </div>
+
+      <div class="creator-actions-inline">
+        <button id="trace-toggle-btn" type="button" class="primary-btn">Start Tracing</button>
+        <button id="trace-undo-btn" type="button">Undo</button>
+        <button id="trace-clear-btn" type="button">Clear</button>
+      </div>
+
+      <div class="field-row-2">
+        <label class="toggle-row" style="font-size:12px;">
+          <input id="trace-snap-octo" type="checkbox" checked />
+          <span>Snap 45° / 90°</span>
+        </label>
+        <label class="toggle-row" style="font-size:12px;">
+          <input id="trace-elbow-flip" type="checkbox" />
+          <span>Flip Station Elbow</span>
+        </label>
+      </div>
+
+      <div id="trace-status" class="pick-status">Click "Start Tracing", then click points or stations on the map.</div>
+
+      <label class="field">
+        <span>Note</span>
+        <input id="rail-note" type="text" placeholder="Optional line info, transfer stations, or speed notes" />
+      </label>
+
+      <div class="creator-submit-row">
+        <button type="submit" class="primary-btn">Add Line to Map</button>
+        <button id="copy-rail-snippet-btn" type="button">Copy Snippet</button>
+      </div>
+
+      <textarea id="rail-snippet-output" class="snippet-box" rows="7" readonly placeholder="Generated rails[] entry appears here..."></textarea>
     </form>
   </section>
 
@@ -119,7 +194,7 @@
     <button id="zoom-reset" type="button">Reset</button>
   </div>
 
-  <!-- Coordinate Picker Toast (Shift + Click on map) -->
+  <!-- Coordinate Picker Toast -->
   <div id="coord-toast" class="ui-panel hidden" role="status" aria-live="polite"></div>
 
   <script src="data/map-config.js"></script>

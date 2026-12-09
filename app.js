@@ -6,6 +6,7 @@
   const REGION_FADE_SCALE = config.regionFadeScale || 2.2;
   const LOCAL_MIN_SCALE = config.localMinScale != null ? config.localMinScale : 2.0;
   const SVG_NS = 'http://www.w3.org/2000/svg';
+  const DEV_STORAGE_KEY = 'andromeda_map_dev_mode';
 
   const cal = Object.assign({
     scale: 1,
@@ -27,6 +28,11 @@
   const compass = document.getElementById('compass');
   const coordToast = document.getElementById('coord-toast');
 
+  // Dev Mode controls
+  const devModeToggle = document.getElementById('dev-mode-toggle');
+  const devToolsMenu = document.getElementById('dev-tools-menu');
+
+  // Marker Creator controls
   const creatorPanel = document.getElementById('marker-creator');
   const openCreatorBtn = document.getElementById('open-creator-btn');
   const closeCreatorBtn = document.getElementById('close-creator-btn');
@@ -45,8 +51,33 @@
   const copySnippetBtn = document.getElementById('copy-snippet-btn');
   const snippetOutput = document.getElementById('poi-snippet-output');
 
+  // Rail Tracer controls
+  const tracerPanel = document.getElementById('rail-tracer');
+  const openTracerBtn = document.getElementById('open-tracer-btn');
+  const closeTracerBtn = document.getElementById('close-tracer-btn');
+  const railForm = document.getElementById('rail-form');
+  const railNameInput = document.getElementById('rail-name');
+  const railStatusSelect = document.getElementById('rail-status');
+  const railColorDisplay = document.getElementById('rail-color-display');
+  const woolSwatchesContainer = document.getElementById('wool-swatches');
+  const traceToggleBtn = document.getElementById('trace-toggle-btn');
+  const traceUndoBtn = document.getElementById('trace-undo-btn');
+  const traceClearBtn = document.getElementById('trace-clear-btn');
+  const traceSnapOctoInput = document.getElementById('trace-snap-octo');
+  const traceElbowFlipInput = document.getElementById('trace-elbow-flip');
+  const traceStatus = document.getElementById('trace-status');
+  const railNoteInput = document.getElementById('rail-note');
+  const copyRailSnippetBtn = document.getElementById('copy-rail-snippet-btn');
+  const railSnippetOutput = document.getElementById('rail-snippet-output');
+
   stage.style.width = `${MAP_SIZE}px`;
   stage.style.height = `${MAP_SIZE}px`;
+
+  // Floating tooltip for clicked rail lines
+  const railTooltip = document.createElement('div');
+  railTooltip.id = 'rail-tooltip';
+  railTooltip.className = 'hidden';
+  document.body.appendChild(railTooltip);
 
   let scale = 1;
   let panX = 0;
@@ -58,6 +89,11 @@
   let wheelTimer = null;
   let toastTimer = null;
   let isPickingCoords = false;
+  let isTracingRail = false;
+  let tracedPoints = [];
+  let hoverMapPoint = null;
+  let selectedWool = (config.woolColors && config.woolColors[6]) || { id: 'orange', label: 'Orange', hex: '#F07613' };
+  let previewSvg = null;
 
   // Translate in-game (x, z, optional y altitude) -> stage pixels (pxX, pxY)
   function worldToMap(worldX, worldZ, worldY = null) {
@@ -70,7 +106,6 @@
     };
   }
 
-  // Inverse helper for Shift+Click and "Pick Coords on Map"
   function mapToWorld(pxX, pxY) {
     const worldX = Math.round((pxX - cal.originX) / cal.scale);
     const worldZ = Math.round((pxY - originZ) / cal.scale);
@@ -99,6 +134,85 @@
     };
   }
 
+  function getPointWorld(pt) {
+    if (pt.poiId) {
+      const match = (config.pois || []).find(p => p.id === pt.poiId);
+      if (match) {
+        const c = getPoiCoords(match);
+        return { x: c.worldX, z: c.worldZ };
+      }
+    }
+    if (pt.world) return { x: pt.world.x, z: pt.world.z };
+    return mapToWorld(pt.x || 0, pt.y || 0);
+  }
+
+  // Snap target world {x, z} to the nearest 45-degree ray from origin world {x, z}
+  function snapWorldOctilinear(originWorld, targetWorld) {
+    const dx = targetWorld.x - originWorld.x;
+    const dz = targetWorld.z - originWorld.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 1) return { x: targetWorld.x, z: targetWorld.z };
+
+    const angle = Math.atan2(dz, dx);
+    const stepIndex = Math.round(angle / (Math.PI / 4));
+    const snappedAngle = stepIndex * (Math.PI / 4);
+    const cos = Math.cos(snappedAngle);
+    const sin = Math.sin(snappedAngle);
+
+    const proj = dx * cos + dz * sin;
+    const isDiagonal = Math.abs(stepIndex) % 2 === 1;
+
+    if (isDiagonal) {
+      const step = Math.round(proj / Math.SQRT2);
+      return {
+        x: Math.round(originWorld.x + Math.sign(cos) * Math.abs(step)),
+        z: Math.round(originWorld.z + Math.sign(sin) * Math.abs(step))
+      };
+    }
+
+    return {
+      x: Math.round(originWorld.x + cos * proj),
+      z: Math.round(originWorld.z + sin * proj)
+    };
+  }
+
+  // Compute an octilinear 45° + 90° bend point between two world coordinates
+  function computeOctilinearElbow(a, b, flip = false) {
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const adx = Math.abs(dx);
+    const adz = Math.abs(dz);
+
+    // Already purely cardinal (0°/90°) or purely 45° diagonal
+    if (adx === 0 || adz === 0 || adx === adz) return null;
+
+    const diag = Math.min(adx, adz);
+    const sx = Math.sign(dx);
+    const sz = Math.sign(dz);
+
+    if (!flip) {
+      // 45° diagonal leg first from A, then cardinal leg into B
+      return { x: a.x + sx * diag, z: a.z + sz * diag };
+    }
+    // Cardinal leg first from A, then 45° diagonal leg into B
+    return { x: b.x - sx * diag, z: b.z - sz * diag };
+  }
+
+  function resolveRailPoint(pt) {
+    if (pt.poiId) {
+      const match = (config.pois || []).find(p => p.id === pt.poiId);
+      if (match) {
+        const c = getPoiCoords(match);
+        return { x: c.x, y: c.y, label: (match.label || '').trim() || match.id };
+      }
+    }
+    if (pt.world && typeof pt.world.x === 'number' && typeof pt.world.z === 'number') {
+      const c = worldToMap(pt.world.x, pt.world.z);
+      return { x: c.x, y: c.y, label: `(${pt.world.x}, ${pt.world.z})` };
+    }
+    return { x: pt.x || 0, y: pt.y || 0, label: '' };
+  }
+
   function setInteracting(active) {
     stage.classList.toggle('is-interacting', active);
   }
@@ -119,6 +233,7 @@
     stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
     document.documentElement.style.setProperty('--map-scale', scale);
     updateZoomTierVisibility();
+    hideRailTooltip();
   }
 
   function showToast(message) {
@@ -126,6 +241,11 @@
     coordToast.classList.remove('hidden');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => coordToast.classList.add('hidden'), 2600);
+  }
+
+  function hideRailTooltip() {
+    railTooltip.classList.add('hidden');
+    document.querySelectorAll('.rail-group.active').forEach(g => g.classList.remove('active'));
   }
 
   // Build shared <symbol> definitions from config.icons
@@ -148,6 +268,123 @@
     img.className = 'map-layer';
     if (layer.visible === false) img.classList.add('hidden');
     return img;
+  }
+
+  function buildPathData(resolvedPoints) {
+    if (!resolvedPoints.length) return '';
+    return resolvedPoints
+      .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x} ${p.y}`)
+      .join(' ');
+  }
+
+  function createRailGroupElement(rail) {
+    const resolved = (rail.points || []).map(resolveRailPoint);
+    if (resolved.length < 2) return null;
+
+    const d = buildPathData(resolved);
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', 'rail-group');
+    g.dataset.railId = rail.id;
+
+    const casing = document.createElementNS(SVG_NS, 'path');
+    casing.setAttribute('class', 'rail-casing');
+    casing.setAttribute('d', d);
+
+    const core = document.createElementNS(SVG_NS, 'path');
+    core.setAttribute('class', 'rail-core');
+    core.setAttribute('d', d);
+    core.setAttribute('stroke', rail.color || '#F07613');
+
+    const hit = document.createElementNS(SVG_NS, 'path');
+    hit.setAttribute('class', 'rail-hit');
+    hit.setAttribute('d', d);
+
+    hit.addEventListener('click', e => {
+      if (isTracingRail || isPickingCoords) return;
+      e.stopPropagation();
+      document.querySelectorAll('.poi-marker.active').forEach(el => el.classList.remove('active'));
+      const wasActive = g.classList.contains('active');
+      hideRailTooltip();
+      if (!wasActive) {
+        g.classList.add('active');
+        const stops = resolved.map(r => r.label).filter(Boolean).join(' → ');
+        railTooltip.innerHTML = `
+          <div class="poi-tooltip-title">${rail.name || rail.id}</div>
+          <div class="poi-tooltip-meta">${stops || `${resolved.length} waypoints`}</div>
+          ${rail.note ? `<div class="poi-tooltip-note">${rail.note}</div>` : ''}
+        `;
+        railTooltip.style.left = `${e.clientX}px`;
+        railTooltip.style.top = `${e.clientY}px`;
+        railTooltip.classList.remove('hidden');
+      }
+    });
+
+    g.append(casing, core, hit);
+    return g;
+  }
+
+  function createRailLayer(layer) {
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.id = layer.id;
+    svg.setAttribute('class', 'rail-layer');
+    svg.setAttribute('viewBox', `0 0 ${MAP_SIZE} ${MAP_SIZE}`);
+    svg.dataset.status = layer.status || 'current';
+    if (layer.visible === false) svg.classList.add('hidden');
+
+    const matchingRails = (config.rails || []).filter(r => (r.status || 'current') === layer.status);
+    matchingRails.forEach(rail => {
+      const groupEl = createRailGroupElement(rail);
+      if (groupEl) svg.appendChild(groupEl);
+    });
+
+    return svg;
+  }
+
+  function ensurePreviewSvg() {
+    if (!previewSvg) {
+      previewSvg = document.createElementNS(SVG_NS, 'svg');
+      previewSvg.id = 'rail-preview-layer';
+      previewSvg.setAttribute('class', 'rail-layer');
+      previewSvg.setAttribute('viewBox', `0 0 ${MAP_SIZE} ${MAP_SIZE}`);
+      stage.appendChild(previewSvg);
+    }
+    return previewSvg;
+  }
+
+  function renderTracePreview() {
+    const svg = ensurePreviewSvg();
+    svg.innerHTML = '';
+    if (!tracedPoints.length) return;
+
+    const resolved = tracedPoints.map(resolveRailPoint);
+    if (isTracingRail && hoverMapPoint && resolved.length >= 1) {
+      resolved.push(hoverMapPoint);
+    }
+
+    if (resolved.length >= 2) {
+      const d = buildPathData(resolved);
+      const casing = document.createElementNS(SVG_NS, 'path');
+      casing.setAttribute('class', 'rail-casing');
+      casing.setAttribute('d', d);
+
+      const core = document.createElementNS(SVG_NS, 'path');
+      core.setAttribute('class', 'rail-core');
+      core.setAttribute('d', d);
+      core.setAttribute('stroke', selectedWool.hex);
+      core.setAttribute('stroke-dasharray', '6 4');
+      svg.append(casing, core);
+    }
+
+    const nodeCount = (isTracingRail && hoverMapPoint) ? resolved.length - 1 : resolved.length;
+    for (let i = 0; i < nodeCount; i++) {
+      const pt = resolved[i];
+      const circle = document.createElementNS(SVG_NS, 'circle');
+      circle.setAttribute('class', 'rail-preview-node');
+      circle.setAttribute('cx', pt.x);
+      circle.setAttribute('cy', pt.y);
+      circle.setAttribute('r', '4');
+      svg.appendChild(circle);
+    }
   }
 
   function resolvePoiColor(poi) {
@@ -185,25 +422,35 @@
     svg.appendChild(use);
     iconWrap.appendChild(svg);
 
-    const label = document.createElement('span');
-    label.className = 'poi-label';
-    label.textContent = poi.label;
-
+    const trimmedLabel = (poi.label || '').trim();
     const altText = coords.altitude != null ? ` · Y ${coords.altitude}` : '';
     const metaLine = `Game (${coords.worldX}, ${coords.worldZ}${altText}) · Map (${coords.x}, ${coords.y})`;
 
     const tooltip = document.createElement('div');
     tooltip.className = 'poi-tooltip';
     tooltip.innerHTML = `
-      <div class="poi-tooltip-title">${poi.label || poi.id}</div>
+      <div class="poi-tooltip-title">${trimmedLabel || poi.id}</div>
       <div class="poi-tooltip-meta">${metaLine}</div>
       ${poi.note ? `<div class="poi-tooltip-note">${poi.note}</div>` : ''}
     `;
 
-    marker.append(tooltip, iconWrap, label);
+    marker.append(tooltip, iconWrap);
+
+    if (trimmedLabel) {
+      const label = document.createElement('span');
+      label.className = 'poi-label';
+      label.textContent = trimmedLabel;
+      marker.appendChild(label);
+    }
 
     marker.addEventListener('click', e => {
+      if (isTracingRail) {
+        e.stopPropagation();
+        addTracedPoint({ poiId: poi.id }, e.shiftKey);
+        return;
+      }
       e.stopPropagation();
+      hideRailTooltip();
       const wasActive = marker.classList.contains('active');
       document.querySelectorAll('.poi-marker.active').forEach(el => el.classList.remove('active'));
       if (!wasActive) marker.classList.add('active');
@@ -231,7 +478,7 @@
     const coords = getPoiCoords(poi);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.textContent = poi.label || poi.id;
+    btn.textContent = (poi.label || '').trim() || poi.id;
     btn.addEventListener('click', () => {
       focusPoint(coords.x, coords.y, poi.jumpScale || 3);
       document.querySelectorAll('.poi-marker.active').forEach(el => el.classList.remove('active'));
@@ -251,6 +498,24 @@
     }
     addJumpToButton(poi);
     updateZoomTierVisibility();
+  }
+
+  function appendRailToMap(rail) {
+    config.rails = config.rails || [];
+    config.rails.push(rail);
+    const status = rail.status || 'current';
+    const layerId = status === 'current' ? 'layer-rails' : `layer-rails-${status}`;
+    const svgLayer = document.getElementById(layerId);
+    if (svgLayer) {
+      const groupEl = createRailGroupElement(rail);
+      if (groupEl) svgLayer.appendChild(groupEl);
+      svgLayer.classList.remove('hidden');
+      const cb = document.querySelector(`.layer-cb[data-target="${layerId}"]`);
+      if (cb && !cb.checked) {
+        cb.checked = true;
+        cb.dispatchEvent(new Event('change'));
+      }
+    }
   }
 
   function renderMapAndControls() {
@@ -290,9 +555,14 @@
       const childCbs = [];
 
       group.layers.forEach(layer => {
-        const stageLayer = layer.type === 'poi'
-          ? createPoiLayer(layer)
-          : createImageLayer(layer);
+        let stageLayer;
+        if (layer.type === 'poi') {
+          stageLayer = createPoiLayer(layer);
+        } else if (layer.type === 'rail') {
+          stageLayer = createRailLayer(layer);
+        } else {
+          stageLayer = createImageLayer(layer);
+        }
         stage.appendChild(stageLayer);
 
         const rowLabel = document.createElement('label');
@@ -338,8 +608,109 @@
       .forEach(addJumpToButton);
   }
 
-  // Populate Marker Creator dropdowns from config.icons and config.colors
-  function initMarkerCreator() {
+  function setTracingMode(active) {
+    isTracingRail = active;
+    if (active) {
+      isPickingCoords = false;
+      pickStatus.textContent = '';
+    } else {
+      hoverMapPoint = null;
+      renderTracePreview();
+    }
+    viewport.classList.toggle('picking-coords', isTracingRail || isPickingCoords);
+    traceToggleBtn.classList.toggle('is-active', isTracingRail);
+    traceToggleBtn.textContent = isTracingRail ? 'Stop Tracing' : 'Start Tracing';
+    traceStatus.textContent = isTracingRail
+      ? `Tracing (${tracedPoints.length} pts) — Shift+click for free angle`
+      : `${tracedPoints.length} point${tracedPoints.length === 1 ? '' : 's'} recorded.`;
+  }
+
+  function addTracedPoint(pointObj, bypassSnap = false) {
+    const snapEnabled = (!traceSnapOctoInput || traceSnapOctoInput.checked) && !bypassSnap;
+
+    if (snapEnabled && tracedPoints.length > 0) {
+      const prevWorld = getPointWorld(tracedPoints[tracedPoints.length - 1]);
+
+      if (pointObj.poiId) {
+        const stationWorld = getPointWorld(pointObj);
+        const flip = !!(traceElbowFlipInput && traceElbowFlipInput.checked);
+        const elbow = computeOctilinearElbow(prevWorld, stationWorld, flip);
+        if (elbow) {
+          tracedPoints.push({ world: elbow });
+        }
+      } else if (pointObj.world) {
+        pointObj = { world: snapWorldOctilinear(prevWorld, pointObj.world) };
+      }
+    }
+
+    tracedPoints.push(pointObj);
+    hoverMapPoint = null;
+    renderTracePreview();
+    railSnippetOutput.value = formatRailSnippet(buildRailFromForm());
+    traceStatus.textContent = `Tracing (${tracedPoints.length} pts) — Shift+click for free angle`;
+  }
+
+  function buildRailFromForm() {
+    const name = railNameInput.value.trim() || 'New Rail Line';
+    const slug = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || `rail-${Date.now()}`;
+    return {
+      id: slug,
+      name,
+      status: railStatusSelect.value || 'current',
+      color: selectedWool.hex,
+      note: railNoteInput.value.trim(),
+      points: tracedPoints.slice()
+    };
+  }
+
+  function formatRailSnippet(rail) {
+    const ptsLines = rail.points.map(pt => {
+      if (pt.poiId) return `      { poiId: '${pt.poiId}' }`;
+      return `      { world: { x: ${pt.world.x}, z: ${pt.world.z} } }`;
+    }).join(',\n');
+
+    return [
+      `  {`,
+      `    id: '${rail.id}',`,
+      `    name: '${rail.name.replace(/'/g, "\\'")}',`,
+      `    status: '${rail.status}',`,
+      `    color: '${rail.color}', // ${selectedWool.label} Wool`,
+      `    note: '${rail.note.replace(/'/g, "\\'")}',`,
+      `    points: [`,
+      ptsLines,
+      `    ]`,
+      `  },`
+    ].join('\n');
+  }
+
+  function initDevTools() {
+    const urlDev = new URLSearchParams(window.location.search).get('dev') === '1';
+    const savedDev = localStorage.getItem(DEV_STORAGE_KEY) === 'true';
+    const initialDev = urlDev || savedDev;
+
+    function applyDevMode(enabled) {
+      devModeToggle.checked = enabled;
+      devToolsMenu.classList.toggle('hidden', !enabled);
+      localStorage.setItem(DEV_STORAGE_KEY, String(enabled));
+      if (!enabled) {
+        isPickingCoords = false;
+        setTracingMode(false);
+        viewport.classList.remove('picking-coords');
+        creatorPanel.classList.add('hidden');
+        tracerPanel.classList.add('hidden');
+      }
+    }
+
+    devModeToggle.addEventListener('change', () => {
+      applyDevMode(devModeToggle.checked);
+    });
+
+    applyDevMode(initialDev);
+
+    // Populate Marker Creator dropdowns
     Object.keys(config.icons || {}).forEach(iconKey => {
       const opt = document.createElement('option');
       opt.value = iconKey;
@@ -361,6 +732,8 @@
     });
 
     openCreatorBtn.addEventListener('click', () => {
+      tracerPanel.classList.add('hidden');
+      setTracingMode(false);
       creatorPanel.classList.remove('hidden');
       if (window.innerWidth <= 680) setMenuOpen(false);
     });
@@ -374,6 +747,7 @@
 
     pickOnMapBtn.addEventListener('click', () => {
       isPickingCoords = !isPickingCoords;
+      if (isPickingCoords) setTracingMode(false);
       viewport.classList.toggle('picking-coords', isPickingCoords);
       pickStatus.textContent = isPickingCoords ? 'Click map...' : '';
     });
@@ -395,7 +769,7 @@
       const jumpTo = poiJumpToInput.checked;
       const note = poiNoteInput.value.trim();
 
-      const poi = {
+      return {
         id: slug,
         label,
         world: worldY != null ? { x: worldX, z: worldZ, y: worldY } : { x: worldX, z: worldZ },
@@ -406,7 +780,6 @@
         jumpScale: tier === 'region' ? 3 : 4,
         note
       };
-      return poi;
     }
 
     function formatPoiSnippet(poi) {
@@ -438,13 +811,123 @@
     });
 
     copySnippetBtn.addEventListener('click', () => {
-      const poi = buildPoiFromForm();
-      const text = formatPoiSnippet(poi);
+      const text = formatPoiSnippet(buildPoiFromForm());
       snippetOutput.value = text;
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(text).catch(() => {});
-      }
+      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
       showToast('Copied POI config snippet');
+    });
+
+    // Populate 16 Minecraft Wool Color Swatches
+    (config.woolColors || []).forEach(wool => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'wool-swatch';
+      btn.style.backgroundColor = wool.hex;
+      btn.title = `${wool.label} (${wool.hex})`;
+      btn.setAttribute('aria-label', `${wool.label} wool`);
+      if (wool.id === selectedWool.id) {
+        btn.classList.add('selected');
+        railColorDisplay.value = `${wool.label} (${wool.hex})`;
+      }
+      btn.addEventListener('click', () => {
+        selectedWool = wool;
+        railColorDisplay.value = `${wool.label} (${wool.hex})`;
+        woolSwatchesContainer.querySelectorAll('.wool-swatch').forEach(s => s.classList.remove('selected'));
+        btn.classList.add('selected');
+        renderTracePreview();
+        if (tracedPoints.length) {
+          railSnippetOutput.value = formatRailSnippet(buildRailFromForm());
+        }
+      });
+      woolSwatchesContainer.appendChild(btn);
+    });
+
+    openTracerBtn.addEventListener('click', () => {
+      creatorPanel.classList.add('hidden');
+      isPickingCoords = false;
+      viewport.classList.remove('picking-coords');
+      tracerPanel.classList.remove('hidden');
+      if (window.innerWidth <= 680) setMenuOpen(false);
+    });
+
+    closeTracerBtn.addEventListener('click', () => {
+      setTracingMode(false);
+      tracerPanel.classList.add('hidden');
+    });
+
+    traceToggleBtn.addEventListener('click', () => {
+      setTracingMode(!isTracingRail);
+    });
+
+    traceUndoBtn.addEventListener('click', () => {
+      tracedPoints.pop();
+      renderTracePreview();
+      railSnippetOutput.value = tracedPoints.length ? formatRailSnippet(buildRailFromForm()) : '';
+      traceStatus.textContent = isTracingRail
+        ? `Tracing (${tracedPoints.length} pts) — Shift+click for free angle`
+        : `${tracedPoints.length} point${tracedPoints.length === 1 ? '' : 's'} recorded.`;
+    });
+
+    traceClearBtn.addEventListener('click', () => {
+      tracedPoints = [];
+      hoverMapPoint = null;
+      renderTracePreview();
+      railSnippetOutput.value = '';
+      traceStatus.textContent = isTracingRail
+        ? 'Tracing (0 pts) — Shift+click for free angle'
+        : 'Cleared traced path.';
+    });
+
+    if (traceSnapOctoInput) {
+      traceSnapOctoInput.addEventListener('change', () => {
+        hoverMapPoint = null;
+        renderTracePreview();
+      });
+    }
+
+    if (traceElbowFlipInput) {
+      traceElbowFlipInput.addEventListener('change', () => {
+        if (tracedPoints.length >= 3) {
+          const endPt = tracedPoints[tracedPoints.length - 1];
+          const midPt = tracedPoints[tracedPoints.length - 2];
+          const startPt = tracedPoints[tracedPoints.length - 3];
+          if (!midPt.poiId && midPt.world) {
+            const elbow = computeOctilinearElbow(
+              getPointWorld(startPt),
+              getPointWorld(endPt),
+              traceElbowFlipInput.checked
+            );
+            if (elbow) {
+              tracedPoints[tracedPoints.length - 2] = { world: elbow };
+              renderTracePreview();
+              railSnippetOutput.value = formatRailSnippet(buildRailFromForm());
+            }
+          }
+        }
+      });
+    }
+
+    railForm.addEventListener('submit', e => {
+      e.preventDefault();
+      if (tracedPoints.length < 2) {
+        showToast('Trace at least 2 points on the map first');
+        return;
+      }
+      const rail = buildRailFromForm();
+      appendRailToMap(rail);
+      railSnippetOutput.value = formatRailSnippet(rail);
+      tracedPoints = [];
+      hoverMapPoint = null;
+      setTracingMode(false);
+      renderTracePreview();
+      showToast(`Added "${rail.name}" to map`);
+    });
+
+    copyRailSnippetBtn.addEventListener('click', () => {
+      const text = formatRailSnippet(buildRailFromForm());
+      railSnippetOutput.value = text;
+      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+      showToast('Copied rail config snippet');
     });
   }
 
@@ -464,12 +947,17 @@
     setMenuOpen(!controls.classList.contains('open'));
   });
 
-  // Shift + Click Coordinate Helper or "Pick Coords on Map" mode
+  // Map Click: Trace Rail, Pick Coords, Shift+Click Coords, or Dismiss Tooltips
   viewport.addEventListener('click', e => {
     const rect = viewport.getBoundingClientRect();
     const mapX = Math.round((e.clientX - rect.left - panX) / scale);
     const mapY = Math.round((e.clientY - rect.top - panY) / scale);
     const world = mapToWorld(mapX, mapY);
+
+    if (isTracingRail) {
+      addTracedPoint({ world: { x: world.x, z: world.z } }, e.shiftKey);
+      return;
+    }
 
     if (isPickingCoords) {
       poiWorldXInput.value = world.x;
@@ -490,9 +978,10 @@
     }
 
     document.querySelectorAll('.poi-marker.active').forEach(el => el.classList.remove('active'));
+    hideRailTooltip();
   });
 
-  // Mouse Drag to Pan
+  // Mouse Drag to Pan + Live Octilinear Rubber-Band Guide While Tracing
   viewport.addEventListener('mousedown', e => {
     if (e.target.closest('.poi-marker')) return;
     isDragging = true;
@@ -501,10 +990,28 @@
     startY = e.clientY - panY;
   });
   window.addEventListener('mousemove', e => {
-    if (!isDragging) return;
-    panX = e.clientX - startX;
-    panY = e.clientY - startY;
-    updateTransform();
+    if (isDragging) {
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      updateTransform();
+      return;
+    }
+
+    if (isTracingRail && tracedPoints.length > 0) {
+      const rect = viewport.getBoundingClientRect();
+      const mapX = (e.clientX - rect.left - panX) / scale;
+      const mapY = (e.clientY - rect.top - panY) / scale;
+      let world = mapToWorld(mapX, mapY);
+
+      if ((!traceSnapOctoInput || traceSnapOctoInput.checked) && !e.shiftKey) {
+        const prevWorld = getPointWorld(tracedPoints[tracedPoints.length - 1]);
+        world = snapWorldOctilinear(prevWorld, world);
+      }
+
+      const snappedPx = worldToMap(world.x, world.z);
+      hoverMapPoint = { x: snappedPx.x, y: snappedPx.y };
+      renderTracePreview();
+    }
   });
   window.addEventListener('mouseup', () => {
     if (!isDragging) return;
@@ -625,6 +1132,6 @@
 
   buildIconSprite();
   renderMapAndControls();
-  initMarkerCreator();
+  initDevTools();
   resetView();
 })();
