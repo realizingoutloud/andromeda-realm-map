@@ -185,7 +185,10 @@ window.MAP_CONFIG = {
       ]
     }
   ],
+  
+  // -------------------------------------------
   // Vector Rail Lines: points accept { poiId: '...' } or { world: { x, z } }
+  // -------------------------------------------
   rails: [
     // Sample route (replace or expand with Trace Rail in Dev Mode):
     // {
@@ -659,6 +662,16 @@ window.MAP_CONFIG = {
       note: 'Pale Forrest Base - JWB'
     },
     {
+    id: 'rest-stop-desert-temple',
+    label: '',
+    world: { x: -18, z: -28 },
+    icon: 'shield',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Desert Temple Rest Stop'
+    },
+    {
       id: 'base-cam-badlands-bulge',
       label: '',
       world: { x: -149, z: 131, y: 66 },
@@ -720,6 +733,16 @@ window.MAP_CONFIG = {
     //Witch Huts
     
     //Mushroom Islands
+    {
+    id: 'mushroom-island-aleutia',
+    label: '',
+    world: { x: -203, z: -540 },
+    icon: 'landmark',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Mushroom Island hiding just inside the Aleutian icebergs. Ocean Monument neighbors to the East.'
+    },
     
     // Pillager Outposts
     {
@@ -774,12 +797,12 @@ window.MAP_CONFIG = {
     },
     {
       id: 'portal_002',
-      label: '',
-      world: { x: -24, z: -774, y: 42 },
+      label: 'Stronghold Netherportal',
+      world: { x: -35, z: -905, y: 42 },
       icon: 'portalLit',
       tier: 'local',
-      jumpTo: false,
-      note: 'Stronghold Netherportal'
+      jumpTo: true,
+      note: 'Netherportal that drops you in/on Stronghold'
     },
     {
     id: 'nether-portal-003',
