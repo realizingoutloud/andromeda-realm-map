@@ -185,10 +185,7 @@ window.MAP_CONFIG = {
       ]
     }
   ],
-  
-  // -------------------------------------------
   // Vector Rail Lines: points accept { poiId: '...' } or { world: { x, z } }
-  // -------------------------------------------
   rails: [
     // Sample route (replace or expand with Trace Rail in Dev Mode):
     // {
@@ -490,6 +487,16 @@ window.MAP_CONFIG = {
     note: 'Rubens vs Rustlers'
     },
     {
+    id: 'northshore',
+    label: 'Northshore',
+    world: { x: -53, z: -213 },
+    icon: 'region',
+    tier: 'region',
+    jumpTo: true,
+    jumpScale: 3,
+    note: 'It\'s a great day to be at...'
+    },
+    {
       id: 'Aleutia',
       label: 'Aleutia',
       world: { x: -404, z: -504, y: 70 },
@@ -646,6 +653,26 @@ window.MAP_CONFIG = {
       jumpScale: 4,
       note: 'Village - Southeast coast of Mar Mirage'
     },
+    {
+    id: 'marshpoint',
+    label: 'Marshpoint',
+    world: { x: 371, z: -334 },
+    icon: 'bell',
+    tier: 'minor',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Village'
+    },
+    {
+    id: 'highgrass',
+    label: 'Highgrass',
+    world: { x: 470, z: -495 },
+    icon: 'bell',
+    tier: 'minor',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Village with Pillagers next door'
+    },
     
     // Tier: Local
     //-------------------------------------------
@@ -660,16 +687,6 @@ window.MAP_CONFIG = {
       tier: 'local',
       jumpTo: false,
       note: 'Pale Forrest Base - JWB'
-    },
-    {
-    id: 'rest-stop-desert-temple',
-    label: '',
-    world: { x: -18, z: -28 },
-    icon: 'shield',
-    tier: 'local',
-    jumpTo: false,
-    jumpScale: 4,
-    note: 'Desert Temple Rest Stop'
     },
     {
       id: 'base-cam-badlands-bulge',
@@ -798,7 +815,7 @@ window.MAP_CONFIG = {
     {
       id: 'portal_002',
       label: 'Stronghold Netherportal',
-      world: { x: -35, z: -905, y: 42 },
+      world: { x: -35, z: -905, y: 62 },
       icon: 'portalLit',
       tier: 'local',
       jumpTo: true,
