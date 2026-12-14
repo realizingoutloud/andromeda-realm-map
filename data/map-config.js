@@ -487,8 +487,8 @@ window.MAP_CONFIG = {
     note: 'Rubens vs Rustlers'
     },
     {
-    id: 'northshore',
-    label: 'Northshore',
+    id: 'north-little-rock',
+    label: 'North Little Rock',
     world: { x: -53, z: -213 },
     icon: 'region',
     tier: 'region',
@@ -677,6 +677,18 @@ window.MAP_CONFIG = {
     // Tier: Local
     //-------------------------------------------
     
+    //Landmarks & Misc
+    {
+    id: 'metro-mound',
+    label: 'Metro Mound',
+    world: { x: 260, z: 204 },
+    icon: 'landmark',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: ''
+    },
+
     // Extra-HH Bases
     {
       id: 'western-forrest-jwb',
@@ -708,6 +720,17 @@ window.MAP_CONFIG = {
     jumpTo: false,
     jumpScale: 4,
     note: 'Iron farming base'
+    },
+    {
+    id: 'bullet-farm-satellite',
+    label: '',
+    world: { x: 566, z: 480 },
+    icon: 'shieldCat',
+    owner: 'cam',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'Iron farming base - satellite'
     },
     
     // Trial Chambers
@@ -866,7 +889,7 @@ window.MAP_CONFIG = {
       id: 'mine-003-se-badlands-channelside',
       label: '',
       world: { x:340, z: 360, y: 63 },
-      icon: 'minecart',
+      icon: 'mineshaft',
       tier: 'local',
       jumpTo: false,
       note: 'Dark oak cliffside mineshaft -  probly 40% raided'
@@ -875,10 +898,20 @@ window.MAP_CONFIG = {
       id: 'mine-004-se-badlands-lakeside',
       label: '',
       world: { x: 445, z: 388, y: 60 },
-      icon: 'minecart',
+      icon: 'mineshaft',
       tier: 'local',
       jumpTo: false,
       note: 'Dark oak, lakeside - probly 20% raided'
+    },
+    {
+    id: 'jeet-badlands-mineshaft',
+    label: '',
+    world: { x: 335, z: 154 },
+    icon: 'mineshaft',
+    tier: 'local',
+    jumpTo: false,
+    jumpScale: 4,
+    note: 'unexplored'
     }
   ]
 };
